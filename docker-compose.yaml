@@ -1,0 +1,93 @@
+services:
+  # 1. Filtre réseau : seul conteneur relié à Internet
+  proxy:
+    image: kalaksi/tinyproxy:latest
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=64M
+    volumes:
+      - ./tinyproxy.conf:/etc/tinyproxy/tinyproxy.conf:ro
+      - ./filter:/etc/tinyproxy/filter:ro
+    networks:
+      - internet_out
+      - agent_isolated
+
+  # 2. Routeur LLM & Audit : bascule entre fournisseurs gratuits + logs en clair
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - LITELLM_LOCAL_MODEL_COST_MAP=True
+      - HTTP_PROXY=http://proxy:8888
+      - HTTPS_PROXY=http://proxy:8888
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+      - ./logs:/app/logs:rw
+    networks:
+      - agent_isolated
+    depends_on:
+      - proxy
+
+  # 3. Conteneur de l'agent OpenCode (100% isolé, RAM + Read-Only)
+  agent:
+    build: .
+    command: sleep infinity
+    user: "1000:1000"
+    working_dir: /home/user
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+    pids_limit: 150
+    tmpfs:
+      - /home/user:size=1G,uid=1000,gid=1000,mode=0700
+      - /tmp:size=256M,uid=1000,gid=1000,noexec
+    volumes:
+      - /srv/repo.git:/home/user/repo.git:rw
+      - ./opencode.json:/etc/opencode/opencode.json:ro
+      - ./AGENTS.md:/etc/opencode/AGENTS.md:ro
+    blkio_config:
+      device_read_bps:
+        - path: /dev/loop0
+          rate: '10mb'
+      device_write_bps:
+        - path: /dev/loop0
+          rate: '10mb'
+      device_read_iops:
+        - path: /dev/loop0
+          rate: 500
+      device_write_iops:
+        - path: /dev/loop0
+          rate: 500
+    environment:
+      - HOME=/home/user
+      - XDG_CONFIG_HOME=/etc
+      - HTTP_PROXY=http://proxy:8888
+      - HTTPS_PROXY=http://proxy:8888
+      - NO_PROXY=localhost,127.0.0.1,litellm
+    networks:
+      - agent_isolated
+    depends_on:
+      - litellm
+
+networks:
+  agent_isolated:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.17.0.0/24
+  internet_out:

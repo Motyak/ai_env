@@ -1,0 +1,20 @@
+model_list:
+  # 1er choix : Routeur gratuit OpenRouter
+  - model_name: coding-free
+    litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # 2ème choix (bascule auto en cas de 429) : Google AI Studio gratuit
+  - model_name: coding-free
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+litellm_settings:
+  num_retries: 2
+  request_timeout: 120
+  fallbacks: [{"coding-free": ["coding-free"]}]
+  telemetry: false
+  disable_end_user_cost_tracking: true
+  callbacks: ["json_logs"]

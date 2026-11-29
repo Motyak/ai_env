@@ -1,0 +1,78 @@
+services:
+  # 1. Le proxy filtrant (seul point de sortie vers Internet)
+  proxy:
+    image: kalaksi/tinyproxy:latest
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=64M
+    volumes:
+      - ./tinyproxy.conf:/etc/tinyproxy/tinyproxy.conf:ro
+      - ./filter:/etc/tinyproxy/filter:ro
+    networks:
+      - internet_out
+      - agent_isolated
+
+  # 2. Le conteneur isolé de l'agent OpenCode
+  agent:
+    image: ton-image-opencode-arm64:latest
+    # Maintient le conteneur ouvert pour que tu puisses lancer tes commandes dedans
+    command: sleep infinity
+    user: "1000:1000"
+    working_dir: /home/user
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Quotas CPU, RAM et processus
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+    pids_limit: 150
+    # Espace de travail rapide en RAM (non bridé par blkio)
+    tmpfs:
+      - /home/user:size=1G,uid=1000,gid=1000,mode=0700
+      - /tmp:size=256M,uid=1000,gid=1000,noexec
+    # Montage du dépôt Git bare (volume loop) + bridage I/O disque
+    volumes:
+      - /srv/repo.git:/home/user/repo.git:rw
+    blkio_config:
+      device_read_bps:
+        - path: /dev/loop0
+          rate: '10mb'
+      device_write_bps:
+        - path: /dev/loop0
+          rate: '10mb'
+      device_read_iops:
+        - path: /dev/loop0
+          rate: 500
+      device_write_iops:
+        - path: /dev/loop0
+          rate: 500
+    # Redirection forcée vers le proxy
+    environment:
+      - HOME=/home/user
+      - HTTP_PROXY=http://proxy:8888
+      - HTTPS_PROXY=http://proxy:8888
+      - NO_PROXY=localhost,127.0.0.1
+    networks:
+      - agent_isolated
+    depends_on:
+      - proxy
+
+networks:
+  # Réseau hermétique : pas de passerelle Internet ni d'accès au LAN
+  agent_isolated:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.17.1.0/24
+  # Réseau standard avec accès Internet uniquement pour le proxy
+  internet_out:
