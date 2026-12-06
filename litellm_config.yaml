@@ -1,20 +1,26 @@
 model_list:
-  # 1er choix : Routeur gratuit OpenRouter
-  - model_name: coding-free
+  # 1er choix : Le seul Gemini 4 gratuit (très rapide, excellent en code)
+  - model_name: gemini4
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY
+
+  # 2ème choix : Quota gratuit séparé sur Gemini 3.8 Flash
+  - model_name: gemini3
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  # 3ème choix : Routeur gratuit OpenRouter (encaisse les pics 429)
+  - model_name: openrouter-free
     litellm_params:
       model: openrouter/openrouter/free
       api_key: os.environ/OPENROUTER_API_KEY
 
-  # 2ème choix (bascule auto en cas de 429) : Google AI Studio gratuit
-  - model_name: coding-free
-    litellm_params:
-      model: gemini/gemini-2.5-flash
-      api_key: os.environ/GEMINI_API_KEY
-
 litellm_settings:
-  num_retries: 2
+  num_retries: 1
   request_timeout: 120
-  fallbacks: [{"coding-free": ["coding-free"]}]
+  fallbacks:
+    - {"gemini4": ["gemini3", "openrouter-free"]}
   telemetry: false
   disable_end_user_cost_tracking: true
-  callbacks: ["json_logs"]

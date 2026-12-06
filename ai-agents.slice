@@ -1,0 +1,14 @@
+[Unit]
+Description=Budget global de ressources pour tous les conteneurs agents OpenCode
+Before=slices.target
+
+[Slice]
+# Budget total cumulé pour TOUS les agents réunis :
+CPUQuota=250%
+MemoryMax=4G
+MemorySwapMax=0
+TasksMax=500
+
+# Bridage global des écritures/lectures sur le volume loop91
+IOWriteBandwidthMax=/dev/loop91 15M
+IOReadBandwidthMax=/dev/loop91 30M

@@ -1,7 +1,7 @@
 FROM debian:testing
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    && apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 
     bash \
     build-essential \
@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     lsof \
 
     iproute2 dnsutils \
-    iputils-ping netcat-openbsd \
+    netcat-openbsd \
     curl \
 
     ca-certificates \
@@ -25,13 +25,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 ENV LANG=C.UTF-8
 
 RUN groupadd --gid 1000 user \
-    && useradd --uid 1000 --gid 1000 -m -s /bin/bash user
+    && useradd --uid 1000 --gid 1000 -m -s /bin/bash user \
+    && mkdir -p /etc/opencode
 
 RUN git config --system user.name "OpenCode Agent" \
-    && git config --system user.email "opencode@agent.com" \
+    && git config --system user.email "opencode@agent.com"
 
 USER user
-RUN curl -fsSL https://opencode.ai/v2/install | bash
+RUN curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path
 
 USER root
 RUN mv /home/user/.opencode/bin/opencode /usr/local/bin/opencode \

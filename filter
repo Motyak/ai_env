@@ -1,3 +1,4 @@
-^opencode\.ai$
-^openrouter\.ai$
+(^|\.)opencode\.ai$
+(^|\.)openrouter\.ai$
 ^generativelanguage\.googleapis\.com$
+(^|\.)models\.dev$

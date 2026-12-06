@@ -1,33 +1,25 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "provider": {
-    "local-router": {
+    "litellm": {
       "npm": "@ai-sdk/openai-compatible",
+      "name": "LiteLLM Local",
       "options": {
         "baseURL": "http://litellm:4000/v1",
-        "apiKey": "sk-dummy-key"
+        "apiKey": "sk-local-dummy"
       },
       "models": {
-        "coding-free": {
-          "name": "Auto Free Router (OpenRouter -> Gemini)"
+        "gemini4": {
+          "name": "Gemini 4 Hydrogen (via LiteLLM)"
+        },
+        "gemini3": {
+          "name": "Gemini 3.8 Flash (via LiteLLM)"
+        },
+        "openrouter-free": {
+          "name": "OpenRouter Free (via LiteLLM)"
         }
       }
     }
   },
-  "model": "local-router/coding-free",
-  "default_agent": "plan",
-  "autoupdate": false,
-  "permission": {
-    "*": "allow",
-    "webfetch": "deny",
-    "external_directory": "deny",
-    "bash": {
-      "*": "allow",
-      "git push --force *": "deny",
-      "git push -f *": "deny",
-      "git push origin main": "deny",
-      "git push origin master": "deny",
-      "rm -rf /*": "deny"
-    }
-  }
+  "model": "litellm/gemini4"
 }

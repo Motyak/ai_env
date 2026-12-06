@@ -19,7 +19,7 @@
 [ Raspberry Pi 5 - Machine Hôte ]
   ├── /srv/git-sandbox.img (2 Go ext4) ──► monté en loop sur /srv/repo.git (bridé à 10 Mo/s)
   │
-  └── Réseau Docker Hermétique : `agent_isolated` (internal: true, sans passerelle)
+  └── Réseau Docker Hermétique : `agents` (internal: true, sans passerelle)
         │
         ├──► [ Conteneur `agent` (Debian ARM64, Read-Only, UID 1000) ]
         │      ├── /home/user (tmpfs 1 Go en RAM - vitesse max, éphémère)
@@ -66,7 +66,7 @@
   3. Revue et validation sur le ThinkPad avant tout push vers GitHub.
 
 ### C. Réseau, Filtrage & Audit LLM (`litellm` + `tinyproxy`)
-* **Réseau `agent_isolated` avec `internal: true` :** Supprime la passerelle par défaut. Les variables `HTTP_PROXY` / `HTTPS_PROXY` orientent le trafic légitime, tandis que l'absence de route réseau bloque physiquement toute tentative de contournement vers le LAN ou Internet.
+* **Réseau `agents` avec `internal: true` :** Supprime la passerelle par défaut. Les variables `HTTP_PROXY` / `HTTPS_PROXY` orientent le trafic légitime, tandis que l'absence de route réseau bloque physiquement toute tentative de contournement vers le LAN ou Internet.
 * **Routeur LiteLLM (Audit & Continuité à 0 €) :**
   * Isole les clés API (`OPENROUTER_API_KEY`, `GEMINI_API_KEY`) hors du conteneur `agent`.
   * Enregistre 100 % des prompts et réponses en clair dans `./logs/` (`json_logs`) pour audit.

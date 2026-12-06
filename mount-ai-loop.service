@@ -1,0 +1,17 @@
+[Unit]
+Description=Montage du volume sparse loop91 pour les dépôts bare OpenCode
+DefaultDependencies=no
+After=local-fs.target
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/sbin/losetup /dev/loop91 $IMG_PATH
+ExecStart=/bin/mount -o discard /dev/loop91 $MOUNT_PATH
+ExecStart=/bin/chown 1000:1000 $MOUNT_PATH
+ExecStop=/bin/umount $MOUNT_PATH
+ExecStop=/sbin/losetup -d /dev/loop91
+
+[Install]
+WantedBy=multi-user.target

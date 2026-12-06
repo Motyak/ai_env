@@ -1,0 +1,34 @@
+services:
+  agent:
+    image: ai:debian
+    restart: unless-stopped
+    build: .
+    container_name: ${CONTAINER_NAME}
+    command: sleep infinity
+    user: "1000:1000"
+    working_dir: /home/user
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cgroup_parent: ai-agents.slice
+    tmpfs:
+      - /home/user:size=1G,uid=1000,gid=1000,mode=0700
+      - /tmp:size=256M,uid=1000,gid=1000,noexec
+    volumes:
+      - ${REPO_PATH}:/home/user/repo.git:rw
+      - ./opencode.json:/etc/opencode/opencode.json:ro
+      - ./AGENTS.md:/etc/opencode/AGENTS.md:ro
+    environment:
+      - HOME=/home/user
+      - XDG_CONFIG_HOME=/etc
+      - HTTP_PROXY=http://proxy:8888
+      - HTTPS_PROXY=http://proxy:8888
+      - NO_PROXY=localhost,127.0.0.1,litellm
+    networks:
+      - agents
+
+networks:
+  agents:
+    external: true
