@@ -11,6 +11,7 @@ if [ ! -e ai_bare_repos.img ]; then
     truncate -s 500M ai_bare_repos.img
     mkfs.ext4 -F -m 0 ai_bare_repos.img
     chown 1000:1000 ai_bare_repos.img
+    chmod 600 ai_bare_repos.img
 fi
 export IMG_PATH=$(realpath ai_bare_repos.img)
 
@@ -18,6 +19,7 @@ export IMG_PATH=$(realpath ai_bare_repos.img)
 export MOUNT_PATH="$(getent passwd 1000 | cut -d: -f6)/.local/share/ai_bare_repos"
 sudo -u "#1000" mkdir -p "$MOUNT_PATH"
 chown 1000:1000 $MOUNT_PATH/
+chmod 700 $MOUNT_PATH/
 
 envsubst < mount-ai-loop.service > /etc/systemd/system/mount-ai-loop.service
 cp ai-agents.slice /etc/systemd/system/

@@ -8,8 +8,6 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    tmpfs:
-      - /tmp:size=64M,noexec
     volumes:
       - ./tinyproxy.conf:/etc/tinyproxy/tinyproxy.conf:ro
       - ./filter:/etc/tinyproxy/filter:ro
