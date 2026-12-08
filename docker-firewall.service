@@ -1,0 +1,16 @@
+[Unit]
+Description=Apply Custom Docker Network Firewall Rules Before Network Initialization
+DefaultDependencies=no
+Wants=network-pre.target
+After=network-pre.target
+Before=network.target
+Before=docker.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=$IPTABLES_SCRIPT
+
+[Install]
+WantedBy=multi-user.target
